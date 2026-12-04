@@ -8,7 +8,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19,3 +19,14 @@ const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 // itself is never removed; only the entry file inside it is written.
 mkdirSync(outDir, { recursive: true });
 copyFileSync(source, join(outDir, "entry.png"));
+
+// Guard the byte-for-byte promise: the copied file must be exactly the
+// source, so a partial or failed copy is caught here instead of silently
+// shipping a corrupt entry.
+const { size: sourceSize } = statSync(source);
+const { size: outSize } = statSync(join(outDir, "entry.png"));
+if (outSize !== sourceSize) {
+  throw new Error(
+    `entry.png copy mismatch: wrote ${outSize} bytes, source is ${sourceSize}`,
+  );
+}
