@@ -8,12 +8,18 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync, mkdirSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const source = join(dirname(fileURLToPath(import.meta.url)), "entry.png");
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+
+// Pre-flight check: fail fast with a clear message when the entry image
+// is missing, instead of a raw ENOENT from the copy below.
+if (!existsSync(source)) {
+  throw new Error(`entry.png not found next to main.ts: ${source}`);
+}
 
 // Create the output directory when it does not exist yet. The directory
 // itself is never removed; only the entry file inside it is written.
